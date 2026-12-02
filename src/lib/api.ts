@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { IS_LOCAL_NO_AUTH } from './localAuth';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3001',
@@ -37,8 +38,10 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return api.request(originalRequest);
         } catch (refreshErr) {
-          localStorage.clear();
-          window.location.href = '/login';
+          if (!IS_LOCAL_NO_AUTH) {
+            localStorage.clear();
+            window.location.href = '/login';
+          }
           return Promise.reject(refreshErr);
         }
       }

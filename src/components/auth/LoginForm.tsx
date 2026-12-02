@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
+import { fieldInput, fieldLabel, focusRing, primaryButton, textLink } from '../landing-epuree/styles';
 
 interface LoginFormProps {
   onSwitchToRegister: () => void;
@@ -14,7 +15,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -26,64 +27,91 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
     try {
       const { data } = await api.post('/api/auth/login', { email, password });
       const { accessToken, refreshToken, user } = data.data;
-      
+
       login(accessToken, refreshToken, user);
-      navigate('/app/dashboard');
+      if (user?.role === 'staff') {
+        navigate('/admin/support', { replace: true });
+      } else if (user?.role === 'admin' || user?.role === 'cto') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/app/dashboard', { replace: true });
+      }
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Identifiants incorrects');
+      setError(err.response?.data?.error || 'Identifiants incorrects.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md animate-[slideUp_0.6s_ease-out_forwards]">
-      <div className="text-center mb-10">
-        <h2 className="text-3xl font-bold mb-2">Bon retour !</h2>
-        <p className="text-txt-2">Connectez-vous pour suivre vos performances.</p>
+    <div className="w-full">
+      <div className="mb-8">
+        <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em]">
+          Bon retour
+        </h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-txt-2">
+          Connectez-vous pour accéder à votre journal et vos statistiques.
+        </p>
       </div>
-
-
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="block text-xs font-bold text-txt-2 uppercase tracking-widest mb-2 ml-1">Email</label>
+          <label htmlFor="login-email" className={`${fieldLabel} mb-2`}>
+            Adresse email
+          </label>
           <input
+            id="login-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-surface border border-border rounded-xl py-3 px-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all"
+            className={fieldInput}
             placeholder="nom@exemple.com"
           />
         </div>
 
         <div>
-          <div className="flex justify-between items-center mb-2 px-1">
-            <label className="text-xs font-bold text-txt-2 uppercase tracking-widest">Mot de passe</label>
-            <Link to="/forgot-password" className="text-xs font-bold text-accent hover:text-accent-2 transition-colors">Oublié ?</Link>
+          <div className="mb-2 flex items-baseline justify-between gap-4">
+            <label htmlFor="login-password" className={fieldLabel}>
+              Mot de passe
+            </label>
+            <Link
+              to="/forgot-password"
+              className={`rounded-sm text-[13px] text-txt-2 transition-colors hover:text-txt ${focusRing}`}
+            >
+              Mot de passe oublié ?
+            </Link>
           </div>
           <div className="relative">
             <input
+              id="login-password"
+              name="password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-surface border border-border rounded-xl py-3 px-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all pr-12"
-              placeholder="••••••••"
+              className={`${fieldInput} pr-12`}
+              placeholder="Votre mot de passe"
             />
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-txt-2 hover:text-txt transition-colors"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-txt-2 transition-colors hover:text-txt ${focusRing}`}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-loss/10 border border-loss/20 text-loss text-sm font-medium">
+          <div
+            role="alert"
+            className="rounded-xl border border-loss/30 bg-loss/10 px-4 py-3 text-[14px] text-loss"
+          >
             {error}
           </div>
         )}
@@ -91,23 +119,21 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-4 bg-accent hover:bg-accent-2 disabled:bg-accent/50 text-white font-bold rounded-xl transition-all shadow-[0_0_20px_rgba(243,108,0,0.2)] flex items-center justify-center gap-2 group"
+          className={`w-full ${primaryButton('lg')}`}
         >
-          {loading ? 'Connexion...' : (
+          {loading ? (
             <>
-              Se connecter
-              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              <Loader2 aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />
+              Connexion…
             </>
+          ) : (
+            'Se connecter'
           )}
         </button>
 
-        <p className="text-center text-sm text-txt-2 pt-4">
+        <p className="pt-2 text-center text-[14px] text-txt-2">
           Pas encore de compte ?{' '}
-          <button 
-            type="button"
-            onClick={onSwitchToRegister}
-            className="text-accent font-bold hover:text-accent-2 transition-colors"
-          >
+          <button type="button" onClick={onSwitchToRegister} className={textLink}>
             Créer un compte
           </button>
         </p>

@@ -516,3 +516,73 @@
 }
 .legacy-datepicker-input:focus { border-color: rgba(243,108,0,0.5); }
 .legacy-datepicker-input::placeholder { color: var(--txt-3); }
+
+/* Landing épurée (aperçu local, route /epure).
+   Thème sombre par défaut (celui de la marque) ; /epure?theme=doux donne la variante claire.
+   Les couleurs ne dépendent pas du thème choisi dans l'application. */
+.landing-epuree {
+  --bg: #06070A;
+  --surface: #0C0E12;
+  --elevated: #181C25;
+  --txt: #F4F5F7;
+  --txt-2: #A3A9B5;
+  --txt-3: #6B7280;
+  --border: #1F2530;
+  --border-hover: #2A3140;
+  --win: #10B981;
+  --loss: #EF4444;
+  --btn-bg: #F36C00;
+  --btn-bg-hover: #FF8A3D;
+  --btn-txt: #06070A;
+  color-scheme: dark;
+}
+.landing-epuree[data-theme='doux'] {
+  --bg: #F7F7F4;
+  --surface: #FFFFFF;
+  --elevated: #EFEFEB;
+  --txt: #1A1B1F;
+  --txt-2: #5A5E67;
+  --txt-3: #8B8F97;
+  --border: #E3E3DE;
+  --border-hover: #CFCFC8;
+  --win: #0E8A5C;
+  --loss: #CF3F3F;
+  --btn-bg: #1A1B1F;
+  --btn-bg-hover: #3A3C43;
+  --btn-txt: #FFFFFF;
+  color-scheme: light;
+}
+/* La règle globale impose SF Pro avec !important ; un seul fichier « regular » y simule le gras.
+   Figtree a de vrais graisses 400 à 600. */
+.landing-epuree,
+.landing-epuree *,
+.landing-epuree *::before,
+.landing-epuree *::after {
+  font-family: 'Figtree', system-ui, sans-serif !important;
+}
+.landing-epuree { --hero-shade-rgb: 6 7 10; }
+.landing-epuree[data-theme='doux'] { --hero-shade-rgb: 247 247 244; }
+/* Voile sur la photo du hero : quasi opaque côté texte, plus léger à droite, fondu vers le bas. */
+.landing-epuree .hero-shade {
+  background:
+    linear-gradient(180deg, rgb(var(--hero-shade-rgb) / 0) 70%, rgb(var(--hero-shade-rgb)) 100%),
+    linear-gradient(90deg, rgb(var(--hero-shade-rgb) / 0.95) 0%, rgb(var(--hero-shade-rgb) / 0.82) 40%, rgb(var(--hero-shade-rgb) / 0.35) 72%, rgb(var(--hero-shade-rgb) / 0.2) 100%);
+}
+@media (max-width: 1023px) {
+  .landing-epuree .hero-shade {
+    background:
+      linear-gradient(180deg, rgb(var(--hero-shade-rgb) / 0) 75%, rgb(var(--hero-shade-rgb)) 100%),
+      rgb(var(--hero-shade-rgb) / 0.8);
+  }
+}
+/* Les barres des règles se remplissent une fois au chargement. */
+.landing-epuree .rule-fill {
+  transform-origin: left;
+  animation: ruleFill 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+}
+@keyframes ruleFill {
+  from { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-epuree .rule-fill { animation: none; }
+}

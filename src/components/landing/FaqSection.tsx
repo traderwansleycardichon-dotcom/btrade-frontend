@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 
-const faqs = [
+export const faqs = [
   {
     q: 'Compatible avec MT4 et MT5 ?',
     a: 'Oui. Importez vos historiques en CSV ou utilisez notre auto-sync pour le suivi temps réel de vos trades.',

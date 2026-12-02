@@ -78,6 +78,10 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: '/epure',
+    element: <Navigate to="/" replace />,
+  },
+  {
     path: '/legal/:slug',
     element: <LegalPage />,
   },

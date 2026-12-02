@@ -1,119 +1,88 @@
-import React from "react";
-import { LineChart, ArrowLeft, Star } from "lucide-react";
-import { SparkLine } from "../ui/SparkLine";
-import { MOCK_TESTIMONIALS } from "../../lib/mocks";
-import { useSettings } from "../../contexts/SettingsContext";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useSettings } from '../../contexts/SettingsContext';
+import { focusRing } from '../landing-epuree/styles';
+
+/** Façade du New York Stock Exchange, noir et blanc (cohérente avec le hero de la landing). */
+const NYSE_PHOTO = 'https://images.unsplash.com/photo-1723158597314-4760daf1aaae';
+const photoUrl = (width: number) => `${NYSE_PHOTO}?auto=format&fit=crop&w=${width}&q=70`;
+
+const highlights = [
+  {
+    title: 'Import TopstepX',
+    text: 'Importez votre historique CSV en un clic, sans doublons.',
+  },
+  {
+    title: 'Règles prop firm',
+    text: 'Suivez votre objectif de profit, perte journalière et drawdown.',
+  },
+  {
+    title: 'Discipline',
+    text: 'Repérez le revenge trading et la sur-exposition avant la faute.',
+  },
+];
 
 export const HeroPane: React.FC = () => {
-  const testimonial = MOCK_TESTIMONIALS[0];
   const { settings } = useSettings();
 
   return (
-    <div className="hidden lg:flex flex-col flex-1 bg-surface relative overflow-hidden p-16">
-      {/* Background Effects */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#F36C0015,transparent_50%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,#F36C0010,transparent_50%)]" />
-      <div
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: "radial-gradient(#F36C00 1px, transparent 0)",
-          backgroundSize: "40px 40px",
-        }}
+    <aside
+      aria-label="Présentation Haitian Wall Street"
+      className="relative isolate hidden flex-col justify-between overflow-hidden border-r border-border bg-bg p-12 xl:p-16 lg:flex"
+    >
+      <img
+        src={photoUrl(1400)}
+        srcSet={`${photoUrl(900)} 900w, ${photoUrl(1400)} 1400w`}
+        sizes="50vw"
+        alt=""
+        loading="eager"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_30%] opacity-60"
       />
+      <div aria-hidden className="hero-shade absolute inset-0 -z-10" />
 
-      {/* Top Header */}
-      <div className="relative flex justify-between items-center mb-auto">
-        <div className="flex items-center gap-3">
+      <div>
+        <Link
+          to="/"
+          aria-label="Haitian Wall Street, accueil"
+          className={`inline-flex items-center gap-3 rounded-md ${focusRing}`}
+        >
           {settings?.platform_logo ? (
-            <img
-              src={settings.platform_logo}
-              alt="Logo Haitian Wall Street"
-              className="h-10 w-auto object-contain"
-            />
+            <img src={settings.platform_logo} alt="" className="h-9 w-auto object-contain" />
           ) : (
             <>
-              <div className="w-10 h-10 bg-accent rounded-xl flex items-center justify-center shadow-lg">
-                <LineChart size={24} className="text-white" />
-              </div>
-              <span className="text-2xl font-black tracking-tight">
-                Behind The Trade
-              </span>
+              <img src="/logo.svg" alt="" className="h-8 w-8" />
+              <span className="text-[15px] font-semibold">Haitian Wall Street</span>
             </>
           )}
-        </div>
-        <a
-          href="/"
-          className="flex items-center gap-2 text-txt-2 hover:text-txt font-bold text-sm transition-colors group"
-        >
-          <ArrowLeft
-            size={16}
-            className="group-hover:-translate-x-1 transition-transform"
-          />
-          Retour au site
-        </a>
+        </Link>
       </div>
 
-      {/* Main Content */}
-      <div className="relative max-w-lg">
-        <h1 className="text-5xl font-black mb-6 leading-tight">
-          Passez au niveau <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-accent-2">
-            supérieur.
-          </span>
+      <div className="my-auto max-w-lg py-12">
+        <h1 className="text-[40px] font-semibold leading-[1.06] tracking-[-0.035em] xl:text-[46px]">
+          <span className="block">Tradez avec méthode.</span>
+          <span className="block text-txt-2">Gardez le contrôle.</span>
         </h1>
-        <p className="text-xl text-txt-2 mb-12 leading-relaxed">
-          Rejoignez les traders qui utilisent Haitian Wall Street pour automatiser
-          leur journal et optimiser leurs setups.
+        <p className="mt-5 max-w-[30rem] text-[16px] leading-[1.65] text-txt-2">
+          Votre journal de trading, vos comptes prop firm et votre suivi de discipline dans une
+          interface claire.
         </p>
 
-        {/* Floating Mock Card */}
-        <div className="bg-elevated border border-border p-6 rounded-3xl shadow-2xl animate-float relative group">
-          <div className="absolute -inset-1 bg-gradient-to-r from-accent/20 to-transparent rounded-3xl blur opacity-0 group-hover:opacity-100 transition-opacity" />
-          <div className="relative">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <div className="text-[10px] font-bold text-txt-2 uppercase tracking-widest mb-1">
-                  Growth Balance
-                </div>
-                <div className="text-3xl font-mono font-bold">+$12,842.50</div>
-              </div>
-              <div className="bg-win/10 text-win text-xs font-bold px-2 py-1 rounded">
-                +14.2%
-              </div>
+        <dl className="mt-10 border-b border-border">
+          {highlights.map((item) => (
+            <div
+              key={item.title}
+              className="grid gap-1 border-t border-border py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-5"
+            >
+              <dt className="text-[14px] font-medium text-txt">{item.title}</dt>
+              <dd className="text-[14px] leading-relaxed text-txt-2">{item.text}</dd>
             </div>
-            <SparkLine
-              points={[10, 15, 12, 18, 22, 20, 28, 26, 35, 32, 45]}
-              width={400}
-              height={80}
-              color="#F36C00"
-              showDot
-            />
-          </div>
-        </div>
+          ))}
+        </dl>
       </div>
 
-      {/* Testimonial */}
-      <div className="relative mt-auto">
-        <div className="flex gap-1 mb-4">
-          {[...Array(5)].map((_, i) => (
-            <Star key={i} size={16} className="fill-accent text-accent" />
-          ))}
-        </div>
-        <blockquote className="text-lg font-medium italic mb-4 text-txt/90">
-          "{testimonial.text}"
-        </blockquote>
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl bg-gradient-to-br ${testimonial.gradient} flex items-center justify-center font-bold`}
-          >
-            {testimonial.initials}
-          </div>
-          <div>
-            <div className="font-bold text-sm">{testimonial.name}</div>
-            <div className="text-xs text-txt-2">{testimonial.role}</div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="text-[13px] text-txt-2">
+        © {new Date().getFullYear()} Haitian Wall Street Analytics
+      </p>
+    </aside>
   );
 };
