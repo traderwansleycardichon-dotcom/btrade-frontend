@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Lock, User, ArrowRight, Loader2, ShieldCheck, Sparkles, CreditCard } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
+import { fieldInput, fieldLabel, focusRing, primaryButton, textLink } from '../landing-epuree/styles';
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;
@@ -20,7 +21,11 @@ const PLAN_LABELS: Record<string, string> = {
 const normalizeInterval = (raw?: string | null): 'MONTHLY' | 'YEARLY' =>
   String(raw ?? '').toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
 
-export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, initialPlan, initialInterval }) => {
+export const RegisterForm: React.FC<RegisterFormProps> = ({
+  onSwitchToLogin,
+  initialPlan,
+  initialInterval,
+}) => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -28,15 +33,21 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, ini
     plan: initialPlan || 'free',
     // Stripe est le seul processeur de paiement actif côté serveur.
     gateway: 'stripe',
-    billingInterval: normalizeInterval(initialInterval)
+    billingInterval: normalizeInterval(initialInterval),
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { login } = useAuth();
   const { addToast } = useToast();
+  const navigate = useNavigate();
+
+  const isFree = formData.plan === 'free';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
 
     try {
       const { data } = await api.post('/api/auth/register', formData);
@@ -51,8 +62,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, ini
       }
 
       // Plan payant mais checkoutUrl manquant — cas anormal
-      if (formData.plan !== 'free') {
-        addToast('Erreur : URL de paiement non reçue. Vérifiez la configuration Stripe.', 'error');
+      if (!isFree) {
+        const msg = 'URL de paiement non reçue. Vérifiez la configuration Stripe.';
+        setError(msg);
+        addToast(`Erreur : ${msg}`, 'error');
         setLoading(false);
         return;
       }
@@ -60,8 +73,10 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, ini
       // Inscription gratuite
       addToast('Inscription réussie !');
       login(data.data.accessToken, data.data.refreshToken, data.data.user);
+      navigate('/app/dashboard', { replace: true });
     } catch (err: any) {
-      const msg = err.response?.data?.error || err.message || "Erreur lors de l'inscription";
+      const msg = err.response?.data?.error || err.message || "Erreur lors de l'inscription.";
+      setError(msg);
       addToast(msg, 'error');
       console.error('[register] erreur:', err.response?.data || err.message);
     } finally {
@@ -70,106 +85,137 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin, ini
   };
 
   return (
-    <div className="w-full max-w-md space-y-8 animate-[fadeIn_0.5s_ease-out]">
-      <div className="text-center">
-        <h2 className="text-3xl font-black mb-2 tracking-tight">Créer un compte</h2>
-        <p className="text-txt-2 text-sm">
-          {formData.plan === 'free' 
-            ? "Rejoignez la communauté Haitian Wall Street avec un essai gratuit de 7 jours."
-            : "Rejoignez la communauté Haitian Wall Street dès aujourd'hui."}
+    <div className="w-full">
+      <div className="mb-8">
+        <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em]">
+          Créer un compte
+        </h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-txt-2">
+          {isFree
+            ? '7 jours gratuits, sans carte bancaire et sans engagement.'
+            : 'Créez votre compte avant de finaliser votre abonnement sur Stripe.'}
         </p>
       </div>
 
-      {formData.plan !== 'free' && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-accent/10 border border-accent/20">
-          <div className="w-9 h-9 rounded-xl bg-accent/20 flex items-center justify-center shrink-0">
-            <Sparkles size={16} className="text-accent" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-black text-accent uppercase tracking-wider">
-              Plan {PLAN_LABELS[formData.plan] || formData.plan} sélectionné
-              {formData.billingInterval === 'YEARLY' ? ' (annuel)' : ' (mensuel)'}
+      {!isFree && (
+        <div className="mb-6 rounded-2xl border border-accent/50 bg-surface px-4 py-3.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[14px] font-medium text-txt">
+              Formule {PLAN_LABELS[formData.plan] || formData.plan}
             </p>
-            <p className="text-[11px] text-txt-2 mt-0.5">
-              Vous serez redirigé vers Stripe pour finaliser le paiement.
-            </p>
+            <span className="text-[13px] font-medium text-accent">
+              {formData.billingInterval === 'YEARLY' ? 'Annuel' : 'Mensuel'}
+            </span>
           </div>
-          <CreditCard size={16} className="text-accent shrink-0" />
+          <p className="mt-1 text-[13px] text-txt-2">
+            Vous serez redirigé vers Stripe à l&apos;étape suivante.
+          </p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-4">
-          <div className="relative group">
-            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-txt-3 group-focus-within:text-accent transition-colors" size={20} />
-            <input 
-              type="text" 
-              required
-              placeholder="Nom complet" 
-              className="w-full bg-surface border border-border rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all text-sm"
-              value={formData.full_name}
-              onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-            />
-          </div>
+        <div>
+          <label htmlFor="register-name" className={`${fieldLabel} mb-2`}>
+            Nom complet
+          </label>
+          <input
+            id="register-name"
+            name="full_name"
+            type="text"
+            autoComplete="name"
+            required
+            placeholder="Votre nom"
+            className={fieldInput}
+            value={formData.full_name}
+            onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+          />
+        </div>
 
-          <div className="relative group">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-txt-3 group-focus-within:text-accent transition-colors" size={20} />
-            <input 
-              type="email" 
-              required
-              placeholder="Email professionnel" 
-              className="w-full bg-surface border border-border rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all text-sm"
-              value={formData.email}
-              onChange={(e) => setFormData({...formData, email: e.target.value})}
-            />
-          </div>
+        <div>
+          <label htmlFor="register-email" className={`${fieldLabel} mb-2`}>
+            Adresse email
+          </label>
+          <input
+            id="register-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nom@exemple.com"
+            className={fieldInput}
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+          />
+        </div>
 
-          <div className="relative group">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-txt-3 group-focus-within:text-accent transition-colors" size={20} />
-            <input 
-              type="password" 
+        <div>
+          <label htmlFor="register-password" className={`${fieldLabel} mb-2`}>
+            Mot de passe
+          </label>
+          <div className="relative">
+            <input
+              id="register-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
               required
-              placeholder="Mot de passe" 
-              className="w-full bg-surface border border-border rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all text-sm"
+              minLength={8}
+              placeholder="8 caractères minimum"
+              className={`${fieldInput} pr-12`}
               value={formData.password}
-              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-txt-2 transition-colors hover:text-txt ${focusRing}`}
+            >
+              {showPassword ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+            </button>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-accent/5 border border-accent/10 flex items-start gap-3">
-          <div className="mt-0.5">
-            <ShieldCheck size={16} className="text-accent" />
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-loss/30 bg-loss/10 px-4 py-3 text-[14px] text-loss"
+          >
+            {error}
           </div>
-          <p className="text-[10px] text-txt-2 leading-relaxed">
-            En créant un compte, vous acceptez nos <Link to="/legal/terms" className="text-accent font-bold cursor-pointer hover:underline">Conditions d'Utilisation</Link> et notre <Link to="/legal/privacy" className="text-accent font-bold cursor-pointer hover:underline">Politique de Confidentialité</Link>.
-          </p>
-        </div>
+        )}
 
-        <button 
-          type="submit" 
-          disabled={loading}
-          className="w-full bg-accent hover:bg-accent-2 text-white font-bold py-4 rounded-2xl transition-all shadow-[0_0_20px_rgba(243,108,0,0.2)] flex items-center justify-center gap-2 group active:scale-95 disabled:opacity-50"
-        >
+        <button type="submit" disabled={loading} className={`w-full ${primaryButton('lg')}`}>
           {loading ? (
-            <Loader2 className="animate-spin" size={20} />
-          ) : (
             <>
-              Commencer maintenant
-              <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+              <Loader2 aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />
+              Création du compte…
             </>
+          ) : isFree ? (
+            'Commencer gratuitement'
+          ) : (
+            'Continuer vers le paiement'
           )}
         </button>
 
-        <div className="text-center">
-          <button 
-            type="button"
-            onClick={onSwitchToLogin}
-            className="text-sm font-bold text-txt-2 hover:text-accent transition-colors"
-          >
-            Déjà un compte ? <span className="text-accent">Connectez-vous</span>
+        <p className="text-[13px] leading-relaxed text-txt-2">
+          En créant un compte, vous acceptez nos{' '}
+          <Link to="/legal/terms" className={textLink}>
+            conditions d&apos;utilisation
+          </Link>{' '}
+          et notre{' '}
+          <Link to="/legal/privacy" className={textLink}>
+            politique de confidentialité
+          </Link>
+          .
+        </p>
+
+        <p className="pt-1 text-center text-[14px] text-txt-2">
+          Déjà un compte ?{' '}
+          <button type="button" onClick={onSwitchToLogin} className={textLink}>
+            Se connecter
           </button>
-        </div>
+        </p>
       </form>
     </div>
   );

@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LoginForm } from '../components/auth/LoginForm';
 import { RegisterForm } from '../components/auth/RegisterForm';
 import { HeroPane } from '../components/auth/HeroPane';
 import { useSettings } from '../contexts/SettingsContext';
 import api from '../lib/api';
-
 import { useToast } from '../hooks/useToast';
+import { IS_LOCAL_NO_AUTH } from '../lib/localAuth';
+import { focusRing, secondaryButton } from '../components/landing-epuree/styles';
 
 const LoginPage: React.FC<{ defaultRegister?: boolean }> = ({ defaultRegister = false }) => {
   const { isAuthenticated, isLoading, refreshUser, user, login } = useAuth();
@@ -18,20 +20,26 @@ const LoginPage: React.FC<{ defaultRegister?: boolean }> = ({ defaultRegister = 
   const queryPlan = params.get('plan');
   const queryInterval = params.get('interval');
   const queryCheckout = params.get('checkout');
+  const theme = params.get('theme') === 'doux' ? 'doux' : 'sombre';
   const [isRegister, setIsRegister] = React.useState(defaultRegister || queryPlan !== null);
+
+  React.useEffect(() => {
+    setIsRegister(defaultRegister || queryPlan !== null);
+  }, [defaultRegister, queryPlan]);
 
   React.useEffect(() => {
     if (queryCheckout === 'success') {
       window.history.replaceState({}, document.title, '/login');
 
-      const stripePendingId  = sessionStorage.getItem('btt_pending_stripe');
-      const stripeSessionId  = params.get('session_id');
+      const stripePendingId = sessionStorage.getItem('btt_pending_stripe');
+      const stripeSessionId = params.get('session_id');
 
       const handleVerifyResult = (res: any) => {
         if (res.data?.success) {
           const { accessToken, refreshToken, user: newUser } = res.data.data;
           login(accessToken, refreshToken, newUser);
           addToast('Paiement confirmé ! Bienvenue.', 'success');
+          navigate('/app/dashboard', { replace: true });
         }
       };
 
@@ -48,20 +56,26 @@ const LoginPage: React.FC<{ defaultRegister?: boolean }> = ({ defaultRegister = 
 
       if (stripePendingId && stripeSessionId) {
         sessionStorage.removeItem('btt_pending_stripe');
-        api.post('/api/auth/verify-stripe-payment', { pendingId: stripePendingId, sessionId: stripeSessionId })
+        api
+          .post('/api/auth/verify-stripe-payment', {
+            pendingId: stripePendingId,
+            sessionId: stripeSessionId,
+          })
           .then(handleVerifyResult)
           .catch(handleVerifyError);
       } else {
         addToast('Paiement réussi ! Votre compte a été créé. Connectez-vous.', 'success');
       }
     } else if (queryCheckout === 'cancelled') {
-      addToast('Paiement annulé. Votre inscription n\'a pas été finalisée.', 'error');
+      addToast("Paiement annulé. Votre inscription n'a pas été finalisée.", 'error');
       window.history.replaceState({}, document.title, '/login');
     }
-  }, [queryCheckout, addToast, login]);
+  }, [queryCheckout, addToast, login, navigate, params]);
 
   React.useEffect(() => {
-    // Si on a un token mais pas de données user, on refresh
+    // En mode local sans authentification, on laisse la page /login consultable librement.
+    if (IS_LOCAL_NO_AUTH) return;
+
     if (isAuthenticated && !user && isLoading) {
       refreshUser();
     }
@@ -113,55 +127,137 @@ const LoginPage: React.FC<{ defaultRegister?: boolean }> = ({ defaultRegister = 
     }
   }, [isAuthenticated, isLoading, navigate, user, refreshUser, queryPlan, queryInterval]);
 
-  if (isLoading && isAuthenticated) {
+  if (!IS_LOCAL_NO_AUTH && isLoading && isAuthenticated) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin" />
+      <div
+        data-theme={theme}
+        className="landing-epuree flex min-h-screen items-center justify-center bg-bg text-txt"
+      >
+        <div
+          aria-label="Chargement"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent motion-reduce:animate-none"
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-bg flex overflow-hidden">
+    <div
+      data-theme={theme}
+      className="landing-epuree min-h-screen bg-bg text-[16px] text-txt antialiased lg:grid lg:grid-cols-[1.05fr_0.95fr]"
+    >
       <HeroPane />
-      
-      <main className="flex-1 flex flex-col items-center justify-center p-8 md:p-16 relative overflow-y-auto">
-        {/* Mobile Logo */}
-        <div className="lg:hidden absolute top-8 left-8 flex items-center gap-2">
-          {settings?.platform_logo ? (
-            <img src={settings.platform_logo} alt="Logo Haitian Wall Street" className="h-8 w-auto object-contain" />
-          ) : (
-            <>
-              <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
-                 <span className="font-black text-white">B</span>
+
+      <div className="flex min-h-screen flex-col">
+        <header className="flex h-16 items-center justify-between border-b border-border px-6 lg:justify-end lg:border-b-0 lg:px-10">
+          <Link
+            to="/"
+            aria-label="Haitian Wall Street, accueil"
+            className={`flex items-center gap-2.5 rounded-md lg:hidden ${focusRing}`}
+          >
+            {settings?.platform_logo ? (
+              <img src={settings.platform_logo} alt="" className="h-8 w-auto object-contain" />
+            ) : (
+              <>
+                <img src="/logo.svg" alt="" className="h-7 w-7" />
+                <span className="text-[15px] font-semibold">Haitian Wall Street</span>
+              </>
+            )}
+          </Link>
+
+          <Link
+            to="/"
+            className={`inline-flex items-center gap-2 rounded-sm text-[14px] text-txt-2 transition-colors hover:text-txt ${focusRing}`}
+          >
+            <ArrowLeft aria-hidden size={15} />
+            Retour au site
+          </Link>
+        </header>
+
+        <main className="flex flex-1 flex-col items-center justify-center px-6 py-10 sm:px-10">
+          <div className="w-full max-w-[400px]">
+            <div
+              role="tablist"
+              aria-label="Choix du mode"
+              className="mb-8 grid grid-cols-2 rounded-full border border-border bg-surface p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isRegister}
+                onClick={() => setIsRegister(false)}
+                className={`h-9 rounded-full text-[14px] font-medium transition-colors ${focusRing} ${
+                  !isRegister
+                    ? 'bg-[var(--btn-bg)] text-[color:var(--btn-txt)]'
+                    : 'text-txt-2 hover:text-txt'
+                }`}
+              >
+                Connexion
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isRegister}
+                onClick={() => setIsRegister(true)}
+                className={`h-9 rounded-full text-[14px] font-medium transition-colors ${focusRing} ${
+                  isRegister
+                    ? 'bg-[var(--btn-bg)] text-[color:var(--btn-txt)]'
+                    : 'text-txt-2 hover:text-txt'
+                }`}
+              >
+                Inscription
+              </button>
+            </div>
+
+            {isRegister ? (
+              <RegisterForm
+                onSwitchToLogin={() => setIsRegister(false)}
+                initialPlan={queryPlan}
+                initialInterval={queryInterval}
+              />
+            ) : (
+              <LoginForm onSwitchToRegister={() => setIsRegister(true)} />
+            )}
+
+            {IS_LOCAL_NO_AUTH && (
+              <div className="mt-8 rounded-2xl border border-border bg-surface p-4">
+                <p className="text-[13px] font-medium text-txt">
+                  Mode local actif (accès direct sans authentification)
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link to="/app/dashboard" className={secondaryButton('md')}>
+                    Dashboard
+                  </Link>
+                  <Link to="/app/trades" className={secondaryButton('md')}>
+                    Trades
+                  </Link>
+                  <Link to="/admin/dashboard" className={secondaryButton('md')}>
+                    Admin
+                  </Link>
+                </div>
               </div>
-              <span className="font-black text-xl tracking-tighter">Haitian Wall Street</span>
-            </>
-          )}
-        </div>
-
-        {isRegister ? (
-          <RegisterForm 
-            onSwitchToLogin={() => setIsRegister(false)} 
-            initialPlan={queryPlan}
-            initialInterval={queryInterval}
-          />
-        ) : (
-          <LoginForm onSwitchToRegister={() => setIsRegister(true)} />
-        )}
-
-        {/* Footer info */}
-        <div className="mt-12 text-center">
-          <p className="text-[10px] text-txt-3 font-bold uppercase tracking-[0.2em] mb-4">
-            Secured by AES-256 Encryption
-          </p>
-          <div className="flex gap-4 justify-center grayscale opacity-30">
-             <div className="w-8 h-4 bg-white/20 rounded" />
-             <div className="w-8 h-4 bg-white/20 rounded" />
-             <div className="w-8 h-4 bg-white/20 rounded" />
+            )}
           </div>
-        </div>
-      </main>
+        </main>
+
+        <footer className="border-t border-border px-6 py-5 lg:border-t-0 lg:px-10">
+          <div className="flex items-center justify-between text-[13px] text-txt-2">
+            <span className="lg:hidden">© {new Date().getFullYear()} Haitian Wall Street</span>
+            <ul className="flex gap-6 lg:ml-auto">
+              <li>
+                <Link to="/legal/privacy" className={`rounded-sm hover:text-txt ${focusRing}`}>
+                  Confidentialité
+                </Link>
+              </li>
+              <li>
+                <Link to="/legal/terms" className={`rounded-sm hover:text-txt ${focusRing}`}>
+                  Conditions
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 };

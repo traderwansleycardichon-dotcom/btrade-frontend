@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, ArrowLeft, Loader2, CheckCircle } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
 import { useSettings } from '../../contexts/SettingsContext';
+import {
+  fieldInput,
+  fieldLabel,
+  focusRing,
+  primaryButton,
+  textLink,
+} from '../../components/landing-epuree/styles';
 
 export default function ForgotPasswordPage() {
+  const [params] = useSearchParams();
+  const theme = params.get('theme') === 'doux' ? 'doux' : 'sombre';
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -26,97 +35,106 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="flex justify-center mb-10">
+    <div
+      data-theme={theme}
+      className="landing-epuree flex min-h-screen flex-col bg-bg text-[16px] text-txt antialiased"
+    >
+      <header className="flex h-16 items-center justify-between border-b border-border px-6 sm:px-10">
+        <Link
+          to="/"
+          aria-label="Haitian Wall Street, accueil"
+          className={`flex items-center gap-2.5 rounded-md ${focusRing}`}
+        >
           {settings?.platform_logo ? (
-            <img src={settings.platform_logo} alt="Haitian Wall Street" className="h-10 w-auto object-contain" />
+            <img src={settings.platform_logo} alt="" className="h-8 w-auto object-contain" />
           ) : (
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-accent rounded-lg flex items-center justify-center shadow-lg">
-                <span className="font-black text-white text-lg">B</span>
-              </div>
-              <span className="font-black text-xl tracking-tight">Behind The Trade</span>
-            </div>
+            <>
+              <img src="/logo.svg" alt="" className="h-7 w-7" />
+              <span className="text-[15px] font-semibold">Haitian Wall Street</span>
+            </>
           )}
-        </div>
+        </Link>
 
-        <div className="glass rounded-3xl border border-border p-8">
+        <Link
+          to="/login"
+          className={`inline-flex items-center gap-2 rounded-sm text-[14px] text-txt-2 transition-colors hover:text-txt ${focusRing}`}
+        >
+          <ArrowLeft aria-hidden size={15} />
+          Retour à la connexion
+        </Link>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[420px] rounded-3xl border border-border bg-surface p-7 sm:p-8">
           {sent ? (
-            <div className="text-center py-4">
-              <div className="w-16 h-16 bg-win/10 rounded-full flex items-center justify-center mx-auto mb-5">
-                <CheckCircle size={32} className="text-win" />
+            <div className="py-2 text-center">
+              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-win/30 bg-win/10">
+                <CheckCircle aria-hidden size={22} className="text-win" />
               </div>
-              <h2 className="text-2xl font-black mb-3">Email envoyé !</h2>
-              <p className="text-txt-2 text-sm leading-relaxed mb-6">
-                Si un compte existe pour <strong className="text-txt">{email}</strong>,
-                vous recevrez un lien de réinitialisation dans quelques instants.
-                Vérifiez aussi vos spams.
+              <h1 className="text-[24px] font-semibold tracking-[-0.02em]">Email envoyé</h1>
+              <p className="mt-3 text-[15px] leading-relaxed text-txt-2">
+                Si un compte existe pour <span className="font-medium text-txt">{email}</span>,
+                vous recevrez un lien de réinitialisation dans quelques instants. Pensez à vérifier
+                vos courriers indésirables.
               </p>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 text-accent font-bold text-sm hover:text-accent-2 transition-colors"
-              >
-                <ArrowLeft size={14} />
+              <Link to="/login" className={`mt-6 inline-block text-[14px] ${textLink}`}>
                 Retour à la connexion
               </Link>
             </div>
           ) : (
             <>
-              <div className="mb-8">
-                <h2 className="text-2xl font-black mb-2">Mot de passe oublié ?</h2>
-                <p className="text-txt-2 text-sm leading-relaxed">
-                  Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
+              <div className="mb-7">
+                <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.025em]">
+                  Mot de passe oublié
+                </h1>
+                <p className="mt-2 text-[15px] leading-relaxed text-txt-2">
+                  Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de
+                  passe.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-xs font-bold text-txt-2 uppercase tracking-widest mb-2">
+                  <label htmlFor="forgot-email" className={`${fieldLabel} mb-2`}>
                     Adresse email
                   </label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-txt-3" size={18} />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nom@exemple.com"
-                      className="w-full bg-elevated border border-border rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:border-accent/50 focus:ring-4 focus:ring-accent/5 transition-all text-sm"
-                    />
-                  </div>
+                  <input
+                    id="forgot-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nom@exemple.com"
+                    className={fieldInput}
+                  />
                 </div>
 
                 {error && (
-                  <div className="p-3 rounded-lg bg-loss/10 border border-loss/20 text-loss text-sm font-medium">
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-loss/30 bg-loss/10 px-4 py-3 text-[14px] text-loss"
+                  >
                     {error}
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3.5 bg-accent hover:bg-accent-2 disabled:opacity-50 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2"
-                >
-                  {loading ? <Loader2 size={18} className="animate-spin" /> : 'Envoyer le lien'}
+                <button type="submit" disabled={loading} className={`w-full ${primaryButton('lg')}`}>
+                  {loading ? (
+                    <>
+                      <Loader2 aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />
+                      Envoi en cours…
+                    </>
+                  ) : (
+                    'Envoyer le lien'
+                  )}
                 </button>
-
-                <div className="text-center pt-2">
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 text-sm text-txt-2 hover:text-accent transition-colors font-medium"
-                  >
-                    <ArrowLeft size={14} />
-                    Retour à la connexion
-                  </Link>
-                </div>
               </form>
             </>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

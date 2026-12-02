@@ -12,6 +12,7 @@ import { PendingContractModal } from '../modals/PendingContractModal';
 import SystemUpdatesModal from '../modals/SystemUpdatesModal';
 import { TiJohnChatWidget } from '../ai/TiJohnChatWidget';
 import { TiJohnReminderModal } from '../modals/TiJohnReminderModal';
+import { IS_LOCAL_NO_AUTH } from '../../lib/localAuth';
 
 const getDaysRemaining = (endDate?: string) => {
   if (!endDate) return 0;
@@ -53,7 +54,7 @@ export const AppLayout: React.FC = () => {
     return () => { document.body.style.overflow = ''; };
   }, [sidebarOpen]);
 
-  if (isLoading && isAuthenticated) {
+  if (!IS_LOCAL_NO_AUTH && isLoading && isAuthenticated) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -64,12 +65,12 @@ export const AppLayout: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!IS_LOCAL_NO_AUTH && !isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   // Handle Locked State
-  if (user?.plan === 'locked' && location.pathname !== '/app/upgrade') {
+  if (!IS_LOCAL_NO_AUTH && user?.plan === 'locked' && location.pathname !== '/app/upgrade') {
     return (
       <div className="min-h-screen bg-bg text-txt flex items-center justify-center p-4">
         <div className="glass w-full max-w-lg p-10 rounded-[3rem] border-loss/30 bg-loss/5 text-center flex flex-col items-center">

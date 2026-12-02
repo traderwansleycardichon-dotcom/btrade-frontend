@@ -6,6 +6,7 @@ import { ToastContainer } from '../ui/Toast';
 import { UnreadMessagePopup } from '../messaging/UnreadMessagePopup';
 import { ShieldAlert, Menu, Volume2, VolumeX } from 'lucide-react';
 import { useSound } from '../../context/SoundContext';
+import { IS_LOCAL_NO_AUTH } from '../../lib/localAuth';
 
 export const AdminLayout: React.FC = () => {
   const { isAuthenticated, isLoading, user, refreshUser } = useAuth();
@@ -19,7 +20,7 @@ export const AdminLayout: React.FC = () => {
     }
   }, [isAuthenticated]);
 
-  if (isLoading) {
+  if (!IS_LOCAL_NO_AUTH && isLoading) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -30,11 +31,11 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!IS_LOCAL_NO_AUTH && !isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (!['admin', 'cto', 'staff'].includes(user?.role || '')) {
+  if (!IS_LOCAL_NO_AUTH && !['admin', 'cto', 'staff'].includes(user?.role || '')) {
     return (
       <div className="min-h-screen bg-bg flex items-center justify-center p-4">
         <div className="max-w-md w-full glass p-8 rounded-3xl text-center border-loss/20">

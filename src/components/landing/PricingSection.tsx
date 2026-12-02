@@ -1,26 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, Check, ArrowRight, Sparkles } from 'lucide-react';
-import api from '../../lib/api';
 import {
   BillingInterval,
-  FALLBACK_PLANS,
-  FREE_PLAN,
   MONTHLY,
-  MembershipPlan,
-  PlanPrice,
   YEARLY,
   formatHtg,
   formatUsd,
   intervalLabel,
-  normalizePlan,
   intervalSuffix,
-  readPlansPayload,
-  shortName,
 } from '../../lib/membership';
-import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../hooks/useToast';
-import { useSettings } from '../../contexts/SettingsContext';
+import { usePricingPlans } from './usePricingPlans';
 
 const BG_CTA = 'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&w=2400&q=80';
 
@@ -28,136 +18,18 @@ const BG_CTA = 'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?aut
 const VISIBLE_GROUPS = 2;
 
 export const PricingSection: React.FC = () => {
-  const [paidPlans, setPaidPlans] = useState<MembershipPlan[]>(FALLBACK_PLANS);
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>(MONTHLY);
-  const [loading, setLoading] = useState(true);
-  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const { user, isAuthenticated } = useAuth();
-  const { addToast } = useToast();
-  const { settings } = useSettings();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data } = await api.get('/api/billing/plans');
-        const payload = readPlansPayload(data);
-        if (!cancelled && payload) {
-          setPaidPlans(payload.plans);
-          setBillingInterval(payload.defaultInterval);
-        }
-      } catch {
-        // silencieux : on garde le catalogue de secours déjà en state
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const rate = Number(settings?.USD_TO_HTG_RATE) || 0;
-  const viewerPlan = normalizePlan(user?.plan);
-
-  // Le palier gratuit n'est pas facturé, donc il ne vient pas du catalogue serveur.
-  const plans = useMemo(() => [FREE_PLAN, ...paidPlans], [paidPlans]);
-
-  // La meilleure économie annuelle du catalogue, pour l'étiquette du sélecteur.
-  const bestYearlySaving = useMemo(
-    () =>
-      plans.reduce((best, plan) => {
-        const percent = plan.yearlySaving?.savingPercent;
-        return typeof percent === 'number' && percent > best ? percent : best;
-      }, 0),
-    [plans]
-  );
-
-  const resolveCta = (plan: MembershipPlan, price: PlanPrice) => {
-    if (plan.plan === 'free') {
-      if (!isAuthenticated) {
-        return { label: 'Créer un compte gratuit', disabled: false, action: 'subscribe' as const };
-      }
-      return {
-        label: viewerPlan === 'free' ? 'Votre plan actuel' : 'Déjà inclus dans votre abonnement',
-        disabled: true,
-        action: 'manage' as const,
-      };
-    }
-    if (plan.cta.isCurrent) {
-      return { label: 'Votre plan actuel', disabled: true, action: 'manage' as const };
-    }
-    if (!price.available || price.amount === null) {
-      return { label: 'Indisponible pour le moment', disabled: true, action: 'manage' as const };
-    }
-    if (!isAuthenticated) {
-      return { label: `Rejoindre ${shortName(plan.name)}`, disabled: false, action: 'subscribe' as const };
-    }
-    if (plan.cta.action === 'resume') {
-      return { label: 'Reprendre mon abonnement', disabled: false, action: 'resume' as const };
-    }
-    if (plan.cta.action === 'upgrade') {
-      return { label: `Passer à ${shortName(plan.name)}`, disabled: false, action: 'upgrade' as const };
-    }
-    if (plan.cta.action === 'manage') {
-      return { label: 'Gérer mon abonnement', disabled: false, action: 'manage' as const };
-    }
-    return { label: "S'abonner", disabled: false, action: 'subscribe' as const };
-  };
-
-  const handleSubscribe = async (plan: MembershipPlan, action: 'subscribe' | 'upgrade' | 'resume' | 'manage') => {
-    // Palier gratuit : simple inscription, aucun paiement à reprendre.
-    if (plan.plan === 'free') {
-      try {
-        sessionStorage.removeItem('btt_pending_plan');
-        sessionStorage.removeItem('btt_pending_interval');
-      } catch {}
-      navigate('/register');
-      return;
-    }
-
-    // Visiteur : on mémorise le plan choisi et on reprend le paiement après inscription.
-    if (!isAuthenticated) {
-      try {
-        sessionStorage.setItem('btt_pending_plan', plan.plan);
-        sessionStorage.setItem('btt_pending_interval', billingInterval);
-      } catch {}
-      navigate(`/register?plan=${encodeURIComponent(plan.plan)}&interval=${billingInterval}`);
-      return;
-    }
-
-    // Un abonné existant change de formule depuis son espace, pas depuis la page publique :
-    // le backend refuse un second abonnement (SUBSCRIPTION_EXISTS).
-    if (action !== 'subscribe') {
-      navigate('/app/upgrade');
-      return;
-    }
-
-    setCheckoutLoading(plan.plan);
-    try {
-      const { data } = await api.post('/api/billing/create-checkout-session', {
-        plan: plan.plan,
-        planId: plan.plan,
-        billingInterval,
-      });
-      if (data?.url) {
-        window.location.href = data.url;
-        return;
-      }
-      addToast('Réponse de paiement invalide.', 'error');
-      setCheckoutLoading(null);
-    } catch (err: any) {
-      if (err?.response?.data?.error === 'SUBSCRIPTION_EXISTS') {
-        addToast(err.response.data.message || 'Vous avez déjà un abonnement actif.', 'error');
-        navigate('/app/upgrade');
-        return;
-      }
-      addToast(err?.response?.data?.error || 'Impossible de lancer le paiement.', 'error');
-      setCheckoutLoading(null);
-    }
-  };
+  const {
+    plans,
+    billingInterval,
+    setBillingInterval,
+    loading,
+    checkoutLoading,
+    bestYearlySaving,
+    rate,
+    resolveCta,
+    handleSubscribe,
+  } = usePricingPlans();
 
   const gridCols = plans.length >= 3 ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2';
   const gridWidth = plans.length >= 3 ? 'max-w-6xl' : 'max-w-4xl';
