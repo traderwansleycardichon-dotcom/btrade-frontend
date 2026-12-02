@@ -119,14 +119,14 @@ export const AppLayout: React.FC = () => {
 
       <div className="flex-1 flex flex-col min-w-0">
         {isFreeTrial && (
-          <div className="bg-accent text-white px-4 py-2 flex items-center justify-between text-sm shadow-md z-50">
-            <div className="flex items-center gap-2">
-              <span className="font-bold">Période d'essai :</span>
-              <span>Il vous reste {daysRemaining} jour{daysRemaining !== 1 ? 's' : ''}. Passez au plan PRO pour ne pas perdre l'accès.</span>
+          <div className="bg-accent text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm z-20">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-bold shrink-0">Période d&apos;essai :</span>
+              <span className="truncate">Il vous reste {daysRemaining} jour{daysRemaining !== 1 ? 's' : ''}. Passez au plan PRO pour ne pas perdre l&apos;accès.</span>
             </div>
-            <button 
+            <button
               onClick={() => navigate('/app/upgrade')}
-              className="px-3 py-1 bg-white text-accent font-bold rounded-lg hover:bg-white/90 transition-colors text-xs"
+              className="px-3 py-1 bg-white text-accent font-bold rounded-lg hover:bg-white/90 transition-colors text-xs shrink-0"
             >
               Passer PRO
             </button>
